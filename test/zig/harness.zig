@@ -17,7 +17,7 @@ test "tb_avalanche" {
         const off = (i * 17) + 1;
 
         const len = tb_result[off] & 0xF;
-        const mode: xxhash.XxHash3.AvalancheMode = switch (tb_result[off] >> 6) {
+        const mode: xxhash.XxHash3.AvalancheMode = switch (tb_result[off] >> 4) {
             0b00 => .h3,
             0b01 => .h64,
             0b10 => .{ .rrmxmx = len },
