@@ -58,4 +58,8 @@
     `define BSWAP64(X) { X[7:0],   X[15:8],  X[23:16], X[31:24], \
                          X[39:32], X[47:40], X[55:48], X[63:56] }
 
+    `define MUL128(LO, HI) { 64'b0, LO } * { 64'b0, HI }
+
+    `define MIXLOHI(WIDE) (WIDE[63:0] ^ WIDE[127:64])
+
 `endif

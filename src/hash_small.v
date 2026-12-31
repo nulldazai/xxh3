@@ -105,9 +105,9 @@ module hash_9to16(
         value = value + `BSWAP64(low);
         value = value + high;
 
-        wide = {64'b0, low} * {64'b0, high};
+        wide = `MUL128(low, high);
 
-        value = value + (wide[63:0] ^ wide[127:64]);
+        value = value + `MIXLOHI(wide);
     end
 
     avalanche av_h4to8(
