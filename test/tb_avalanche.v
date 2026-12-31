@@ -11,7 +11,7 @@ module tb_avalanche;
         .x1(x1)
     );
 
-    `include "test/tb_tasks.vh"
+    `include "test/tb_common.vh"
 
     initial begin
         void'($value$plusargs("MODE=%h", mode));

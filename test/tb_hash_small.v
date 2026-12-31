@@ -16,7 +16,7 @@ module tb_hash_small;
     hash_4to8  dut_2(.seed(seed), .length(length), .buffer(buffer[127 -: 64]), .secret(secret), .hash(hash_2));
     hash_9to16 dut_3(.seed(seed), .length(length), .buffer(buffer),            .secret(secret), .hash(hash_3));
 
-    `include "test/tb_tasks.vh"
+    `include "test/tb_common.vh"
 
     reg [63:0] hash;
 

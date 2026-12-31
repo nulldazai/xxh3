@@ -9,7 +9,7 @@ module tb_derive_secret;
         .derived_secret(derived_secret)
     );
 
-    `include "test/tb_tasks.vh"
+    `include "test/tb_common.vh"
 
     integer i;
 

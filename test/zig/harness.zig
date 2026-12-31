@@ -118,6 +118,47 @@ test "tb_hash_small" {
     }
 }
 
+test "tb_hash_medium" {
+    const gpa = std.testing.allocator;
+    const io = std.testing.io;
+
+    const pairs = [_]struct { u64, []const u8 }{
+        .{ 0x123456789abcdef0, "I left my keys home" },
+        .{ 0xffffffffffffffff, "I left my keys home" },
+        .{ 0x123456789abcdef0, "can someone please remind me to pick up fresh cilantro and red limes from the grocery store on my way home from the gym tonight?" },
+        .{ 0xffffffffffffffff, "can someone please remind me to pick up fresh cilantro and red limes from the grocery store on my way home from the gym tonight?" },
+    };
+
+    // [0, 2^64) =  16 bytes for   u64 seed
+    // [0, 2^64) =  16 bytes for   u64 length
+    //           = 256 bytes for 1024b buffer
+    var buffer: [512]u8 = undefined;
+
+    for (pairs) |pair| {
+        const seed, const string = pair;
+        const len = string.len;
+
+        const args = [_]vvp.Argument{
+            .{ "SEED", printHex(buffer[0..16], seed) },
+            .{ "LEN", printHex(buffer[16..32], len) },
+            .{ "BUF", printHexStr(buffer[256..], string) },
+        };
+
+        const tb_result = try vvp.run_test(gpa, io, "tb_hash_medium", &args);
+        defer gpa.free(tb_result);
+
+        const hash = std.mem.readInt(u64, tb_result[0..8], .little);
+        const ref_hash = xxhash.XxHash3.hash(seed, string);
+
+        try expectEqual(
+            ref_hash,
+            hash,
+            "seed: 0x{X} length: {d} input: \"{s}\" ({s})\n",
+            .{ seed, len, string, buffer[256..] },
+        );
+    }
+}
+
 fn printHex(buffer: []u8, value: anytype) []const u8 {
     const len = std.fmt.printInt(buffer, value, 16, .lower, .{});
 
