@@ -1,5 +1,5 @@
 task write_u64_le;
-    input [64:0] qword;
+    input [63:0] qword;
 
     integer i;
 

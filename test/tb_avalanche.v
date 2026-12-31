@@ -13,35 +13,13 @@ module tb_avalanche;
 
     `include "test/tb_tasks.vh"
 
-    task process_avalanche;
-        input [7:0] test_mode;
-        input [63:0] test_x0;
-        
-        begin
-            mode = test_mode;
-            x0   = test_x0;
-
-            #10;
-
-            $write("%c", test_mode);
-
-            write_u64_le(test_x0);
-            write_u64_le(x1);
-        end
-    endtask
-
     initial begin
-        // LEN          (1 BYTE )
-        // MODE ENUM    (1 BYTE )
-        // X0           (8 BYTES) (LE)
-        // X1           (8 BYTES) (LE)
+        void'($value$plusargs("MODE=%h", mode));
+        void'($value$plusargs("X0=%h",   x0));
 
-        $write("%c", 8'd4);
+        #10;
 
-        process_avalanche(`AVALANCHE_H3,           64'h123456789abcdef0);
-        process_avalanche(`AVALANCHE_H64,          64'h123456789abcdef0);
-        process_avalanche(`AVALANCHE_RRMXMX(4'h4), 64'h123456789abcdef0);
-        process_avalanche(`AVALANCHE_RRMXMX(4'h7), 64'h123456789abcdef0);
+        write_u64_le(x1);
 
         $finish(0);
     end
