@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const utils = @import("utils.zig");
 const vvp = @import("vvp.zig");
 const xxhash = @import("xxhash.zig");
 
@@ -30,8 +31,8 @@ test "tb_avalanche" {
         };
 
         const args = [_]vvp.Argument{
-            .{ "MODE", printHex(buffer[0..2], mode) },
-            .{ "X0", printHex(buffer[2..18], x0) },
+            .{ "MODE", utils.hex.int(buffer[0..2], mode) },
+            .{ "X0", utils.hex.int(buffer[2..18], x0) },
         };
 
         const tb_result = try vvp.run_test(gpa, io, "tb_avalanche", &args);
@@ -40,7 +41,12 @@ test "tb_avalanche" {
         const x1 = std.mem.readInt(u64, tb_result[0..8], .little);
         const ref_x1 = xxhash.XxHash3.avalanche(ref_mode, x0);
 
-        try expectEqual(ref_x1, x1, "mode: {any}, len: {d}, x0: 0x{X}\n", .{ mode, len, x0 });
+        try utils.expectEqual(
+            ref_x1,
+            x1,
+            "mode: {any}, len: {d}, x0: 0x{X}\n",
+            .{ mode, len, x0 },
+        );
     }
 }
 
@@ -60,7 +66,7 @@ test "tb_derive_secret" {
 
     for (seeds) |seed| {
         const args = [_]vvp.Argument{
-            .{ "SEED", printHex(&buffer, seed) },
+            .{ "SEED", utils.hex.int(&buffer, seed) },
         };
 
         const tb_result = try vvp.run_test(gpa, io, "tb_derive_secret", &args);
@@ -69,7 +75,13 @@ test "tb_derive_secret" {
         const secret = tb_result[0..192];
         const accumulator = xxhash.XxHash3.Accumulator.init(seed);
 
-        try expectEqualSlices(u8, &accumulator.secret, secret, "seed: 0x{X}\n", .{seed});
+        try utils.expectEqualSlices(
+            u8,
+            &accumulator.secret,
+            secret,
+            "seed: 0x{X}\n",
+            .{seed},
+        );
     }
 }
 
@@ -98,9 +110,9 @@ test "tb_hash_small" {
         const len = string.len;
 
         const args = [_]vvp.Argument{
-            .{ "SEED", printHex(buffer[0..16], seed) },
-            .{ "LEN", printHex(buffer[16..32], len) },
-            .{ "BUF", printHexStr(buffer[32..], string) },
+            .{ "SEED", utils.hex.int(buffer[0..16], seed) },
+            .{ "LEN", utils.hex.int(buffer[16..32], len) },
+            .{ "BUF", utils.hex.buf(buffer[32..], string) },
         };
 
         const tb_result = try vvp.run_test(gpa, io, "tb_hash_small", &args);
@@ -109,7 +121,7 @@ test "tb_hash_small" {
         const hash = std.mem.readInt(u64, tb_result[0..8], .little);
         const ref_hash = xxhash.XxHash3.hash(seed, string);
 
-        try expectEqual(
+        try utils.expectEqual(
             ref_hash,
             hash,
             "seed: 0x{X} length: {d} input: \"{s}\" ({s})\n",
@@ -123,10 +135,10 @@ test "tb_hash_medium" {
     const io = std.testing.io;
 
     const pairs = [_]struct { u64, []const u8 }{
-        .{ 0x123456789abcdef0, "I left my keys home" },
-        .{ 0xffffffffffffffff, "I left my keys home" },
-        .{ 0x123456789abcdef0, "can someone please remind me to pick up fresh cilantro and red limes from the grocery store on my way home from the gym tonight?" },
-        .{ 0xffffffffffffffff, "can someone please remind me to pick up fresh cilantro and red limes from the grocery store on my way home from the gym tonight?" },
+        .{ 0x123456789abcdef0, &utils.genStr(19) },
+        .{ 0xffffffffffffffff, &utils.genStr(19) },
+        .{ 0x123456789abcdef0, &utils.genStr(128) },
+        .{ 0xffffffffffffffff, &utils.genStr(128) },
     };
 
     // [0, 2^64) =  16 bytes for   u64 seed
@@ -139,9 +151,9 @@ test "tb_hash_medium" {
         const len = string.len;
 
         const args = [_]vvp.Argument{
-            .{ "SEED", printHex(buffer[0..16], seed) },
-            .{ "LEN", printHex(buffer[16..32], len) },
-            .{ "BUF", printHexStr(buffer[256..], string) },
+            .{ "SEED", utils.hex.int(buffer[0..16], seed) },
+            .{ "LEN", utils.hex.int(buffer[16..32], len) },
+            .{ "BUF", utils.hex.buf(buffer[256..], string) },
         };
 
         const tb_result = try vvp.run_test(gpa, io, "tb_hash_medium", &args);
@@ -150,46 +162,11 @@ test "tb_hash_medium" {
         const hash = std.mem.readInt(u64, tb_result[0..8], .little);
         const ref_hash = xxhash.XxHash3.hash(seed, string);
 
-        try expectEqual(
+        try utils.expectEqual(
             ref_hash,
             hash,
             "seed: 0x{X} length: {d} input: \"{s}\" ({s})\n",
             .{ seed, len, string, buffer[256..] },
         );
     }
-}
-
-fn printHex(buffer: []u8, value: anytype) []const u8 {
-    const len = std.fmt.printInt(buffer, value, 16, .lower, .{});
-
-    return buffer[0..len];
-}
-
-fn printHexStr(buffer: []u8, input: []const u8) []const u8 {
-    const charset = "0123456789abcdef";
-
-    @memset(buffer, '0');
-
-    for (input, 0..) |b, i| {
-        buffer[i * 2 + 0] = charset[b >> 4];
-        buffer[i * 2 + 1] = charset[b & 15];
-    }
-
-    return buffer;
-}
-
-inline fn expectEqualSlices(comptime T: type, expected: []const T, actual: []const T, comptime fmt: []const u8, args: anytype) !void {
-    std.testing.expectEqualSlices(T, expected, actual) catch |err| {
-        std.debug.print(fmt, args);
-
-        return err;
-    };
-}
-
-inline fn expectEqual(expected: anytype, actual: anytype, comptime fmt: []const u8, args: anytype) !void {
-    std.testing.expectEqual(expected, actual) catch |err| {
-        std.debug.print(fmt, args);
-
-        return err;
-    };
 }
