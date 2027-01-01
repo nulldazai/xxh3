@@ -139,11 +139,23 @@ test "tb_hash_medium" {
         .{ 0xffffffffffffffff, &utils.genStr(19) },
         .{ 0x123456789abcdef0, &utils.genStr(128) },
         .{ 0xffffffffffffffff, &utils.genStr(128) },
+        .{ 0x123456789abcdef0, &utils.genStr(129) },
+        .{ 0xffffffffffffffff, &utils.genStr(129) },
+        .{ 0x123456789abcdef0, &utils.genStr(143) },
+        .{ 0xffffffffffffffff, &utils.genStr(143) },
+        .{ 0x123456789abcdef0, &utils.genStr(144) },
+        .{ 0xffffffffffffffff, &utils.genStr(144) },
+        .{ 0x123456789abcdef0, &utils.genStr(160) },
+        .{ 0xffffffffffffffff, &utils.genStr(160) },
+        .{ 0x123456789abcdef0, &utils.genStr(239) },
+        .{ 0xffffffffffffffff, &utils.genStr(239) },
+        .{ 0x123456789abcdef0, &utils.genStr(240) },
+        .{ 0xffffffffffffffff, &utils.genStr(240) },
     };
 
     // [0, 2^64) =  16 bytes for   u64 seed
     // [0, 2^64) =  16 bytes for   u64 length
-    //           = 256 bytes for 1024b buffer
+    //           = 480 bytes for 1920b buffer
     var buffer: [512]u8 = undefined;
 
     for (pairs) |pair| {
@@ -153,7 +165,7 @@ test "tb_hash_medium" {
         const args = [_]vvp.Argument{
             .{ "SEED", utils.hex.int(buffer[0..16], seed) },
             .{ "LEN", utils.hex.int(buffer[16..32], len) },
-            .{ "BUF", utils.hex.buf(buffer[256..], string) },
+            .{ "BUF", utils.hex.buf(buffer[32..], string) },
         };
 
         const tb_result = try vvp.run_test(gpa, io, "tb_hash_medium", &args);
@@ -166,7 +178,7 @@ test "tb_hash_medium" {
             ref_hash,
             hash,
             "seed: 0x{X} length: {d} input: \"{s}\" ({s})\n",
-            .{ seed, len, string, buffer[256..] },
+            .{ seed, len, string, buffer[32..] },
         );
     }
 }

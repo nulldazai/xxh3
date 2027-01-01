@@ -10,7 +10,7 @@ module tb_hash_medium;
 
     reg  [63:0]   seed;
     reg  [63:0]   length;
-    reg  [1023:0] buffer;
+    reg  [1919:0] buffer;
     reg  [1535:0] secret;
 
     wire          done_0, done_1;
@@ -18,11 +18,17 @@ module tb_hash_medium;
 
     localparam [1535:0] default_secret = `DEFAULT_SECRET;
 
-    hash_17to128 dut(
+    hash_17to128 dut_0(
         .clk(clk), .rst(rst),
         .start(start_0),
-        .seed(seed), .length(length), .buffer(buffer), .secret(secret),
+        .seed(seed), .length(length), .buffer(buffer[1919:896]), .secret(secret),
         .done(done_0), .hash(hash_0)
+    );
+    hash_129to240 dut_1(
+        .clk(clk), .rst(rst),
+        .start(start_1),
+        .seed(seed), .length(length), .buffer(buffer), .secret(secret),
+        .done(done_1), .hash(hash_1)
     );
 
     `include "test/tb_common.vh"
@@ -49,18 +55,14 @@ module tb_hash_medium;
         repeat (2) @(negedge clk);
         rst = 1'b0;
 
-        if (length > 240)     $fatal(1, "Input larger than 128 bytes");
+        if (length > 240)     $fatal(1, "Input larger than 240 bytes");
         else if (length < 17) $fatal(1, "Input smaller than 17 bytes");
 
-        if (length > 128) begin
-            `AWAIT(clk, start_1, done_1, timeout, 100)
+        if (length > 128) `AWAIT(clk, start_1, done_1, timeout, 100)
+        else              `AWAIT(clk, start_0, done_0, timeout, 100)
 
-            hash = hash_1;
-        end else begin
-            `AWAIT(clk, start_0, done_0, timeout, 100)
-
-            hash = hash_0;
-        end
+        if (length > 128) hash = hash_1;
+        else              hash = hash_0;
 
         write_u64_le(hash);
 
