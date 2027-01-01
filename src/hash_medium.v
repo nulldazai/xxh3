@@ -14,7 +14,7 @@ module hash_17to128(
     output  reg           done,
     output  wire [63:0]   hash
 );
-    localparam [2:0] STATE_IDLE   = 3'b000,
+    localparam [3:0] STATE_IDLE   = 3'b000,
                      STATE_INIT   = 3'b001,
                      STATE_PREP   = 3'b010,
                      STATE_RUN    = 3'b011,
