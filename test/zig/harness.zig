@@ -2,7 +2,6 @@ const std = @import("std");
 
 const utils = @import("utils.zig");
 const vvp = @import("vvp.zig");
-const xxhash = @import("xxhash.zig");
 
 test "tb_avalanche" {
     const gpa = std.testing.allocator;
@@ -23,7 +22,7 @@ test "tb_avalanche" {
         const mode, const x0 = pair;
         const len = mode & 0xF;
 
-        const ref_mode: xxhash.XxHash3.AvalancheMode = switch (mode >> 4) {
+        const ref_mode: utils.xxh3.AvalancheMode = switch (mode >> 4) {
             0b00 => .h3,
             0b01 => .h64,
             0b10 => .{ .rrmxmx = len },
@@ -39,7 +38,7 @@ test "tb_avalanche" {
         defer gpa.free(tb_result);
 
         const x1 = std.mem.readInt(u64, tb_result[0..8], .little);
-        const ref_x1 = xxhash.XxHash3.avalanche(ref_mode, x0);
+        const ref_x1 = utils.xxh3.avalanche(ref_mode, x0);
 
         try utils.expectEqual(
             ref_x1,
@@ -73,11 +72,11 @@ test "tb_derive_secret" {
         defer gpa.free(tb_result);
 
         const secret = tb_result[0..192];
-        const accumulator = xxhash.XxHash3.Accumulator.init(seed);
+        const ref_secret = utils.xxh3.derive_secret(seed);
 
         try utils.expectEqualSlices(
             u8,
-            &accumulator.secret,
+            &ref_secret,
             secret,
             "seed: 0x{X}\n",
             .{seed},
@@ -119,7 +118,7 @@ test "tb_hash_small" {
         defer gpa.free(tb_result);
 
         const hash = std.mem.readInt(u64, tb_result[0..8], .little);
-        const ref_hash = xxhash.XxHash3.hash(seed, string);
+        const ref_hash = utils.xxh3.hash(seed, string);
 
         try utils.expectEqual(
             ref_hash,
@@ -172,7 +171,7 @@ test "tb_hash_medium" {
         defer gpa.free(tb_result);
 
         const hash = std.mem.readInt(u64, tb_result[0..8], .little);
-        const ref_hash = xxhash.XxHash3.hash(seed, string);
+        const ref_hash = utils.xxh3.hash(seed, string);
 
         try utils.expectEqual(
             ref_hash,
